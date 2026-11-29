@@ -1,0 +1,3 @@
+[registry]
+# 依存の更新には Cargo 1.100 以上を使う。
+global-min-publish-age = "7 days"

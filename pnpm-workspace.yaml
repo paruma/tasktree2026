@@ -1,0 +1,4 @@
+# 公開から7日以上経過したバージョンだけを使用する。
+minimumReleaseAge: 10080
+minimumReleaseAgeStrict: true
+minimumReleaseAgeIgnoreMissingTime: false

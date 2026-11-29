@@ -1,9 +1,9 @@
 {
   "name": "tasktree2026",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.15.0",
+  "packageManager": "pnpm@12.22.0",
   "scripts": {
     "test": "node --test tests/*.test.cjs",
     "prepare:frontend": "node scripts/prepare-frontend.mjs",
@@ -15,8 +15,8 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@tauri-apps/cli": "^2.0.0",
-    "eslint": "10.14.0",
+    "@tauri-apps/cli": "^2.12.6",
+    "eslint": "10.15.0",
     "eslint-plugin-html": "8.2.1",
     "globals": "17.14.0"
   }
