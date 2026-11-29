@@ -1,6 +1,6 @@
 [package]
 name = "tasktree"
-version = "0.1.3"
+version = "0.1.4"
 description = "木構造で進捗と所要時間を管理するタスクツリー"
 edition = "2021"
 publish = false
