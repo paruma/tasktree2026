@@ -33,7 +33,7 @@ function app(options = {}) {
     getBoundingClientRect() { return { left: 0, top: 0, height: 40 }; }
   }
   const elements = {};
-  let saved;
+  const writes = new Map();
   let failSave = false;
   let channel;
   const replies = [];
@@ -60,14 +60,16 @@ function app(options = {}) {
     },
     crypto: webcrypto,
     localStorage: {
-      getItem(key) { return key === 'tasktree2026.v1' ? options.saved ?? null : null; },
-      setItem(key, value) { if (failSave) throw Error('QuotaExceededError'); saved = value; },
+      getItem(key) {
+        return writes.get(key) ?? (key === 'tasktree2026.v1' ? options.saved : options.folded) ?? null;
+      },
+      setItem(key, value) { if (failSave) throw Error('QuotaExceededError'); writes.set(key, value); },
     },
   };
   vm.createContext(context);
   vm.runInContext(script, context);
   if (options.saved === undefined) context.taskTree.replace([]);
-  return { api: context.taskTree, elements, context, saved: () => saved, failSave: value => { failSave = value; }, channel: () => channel, replies };
+  return { api: context.taskTree, elements, context, saved: () => writes.get('tasktree2026.v1'), savedFolding: () => writes.get('tasktree2026.folded.v1'), failSave: value => { failSave = value; }, channel: () => channel, replies };
 }
 
 test('CSP は現在のコードだけを許可し、外部通信と任意スクリプトを許可しない', () => {
@@ -105,7 +107,7 @@ test('通常版は既存タスクの子を開閉し、保存データと集計�
     }],
   }]);
   for (const desktop of [false, true]) {
-    const { api, elements, saved: savedAfter } = app({ desktop, saved });
+    const { api, elements, saved: savedAfter, savedFolding } = app({ desktop, saved });
     const [parent, child] = elements.tree.children;
     const handle = parent.querySelector('.handle');
     assert.equal(handle.tag, 'button');
@@ -116,10 +118,29 @@ test('通常版は既存タスクの子を開閉し、保存データと集計�
     assert.equal(elements.total.textContent, '15分');
     assert.equal(JSON.stringify(api.get()), saved);
     assert.equal(savedAfter(), undefined);
+    const restored = app({ desktop, saved, folded: savedFolding() });
+    assert.equal(restored.elements.tree.children[0].querySelector('.handle').attributes['aria-expanded'], 'false');
+    assert.equal(restored.elements.tree.children[1].hidden, true);
     handle.onclick();
     assert.equal(handle.attributes['aria-expanded'], 'true');
     assert.equal(child.hidden, false);
+    assert.equal(savedFolding(), '[]');
   }
+});
+
+test('末尾の入力欄で Tab を押すと、最後の最上位タスクの子を追加する', () => {
+  const { api, elements } = app();
+  const a = api.add({ title: 'a' });
+  const b = api.add({ title: 'b', parentId: a });
+  api.add({ title: 'c', parentId: b });
+  let prevented = false;
+  elements.draft.events.keydown({ key: 'Tab', preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(api.get()[0].children.length, 1);
+  elements.draft.value = 'd';
+  elements.draft.events.keydown({ key: 'Enter', preventDefault() {} });
+  assert.deepEqual(Array.from(api.get()[0].children, node => node.title), ['b', 'd']);
+  assert.equal(api.get()[0].children[0].children[0].title, 'c');
 });
 
 test('展開中の親の下半分と最初の子の上半分は同じ挿入先になる', () => {

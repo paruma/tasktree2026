@@ -13,6 +13,7 @@
     "windows": [{
       "label": "main",
       "title": "Task Tree",
+      "visible": false,
       "width": 640,
       "height": 720,
       "minWidth": 280,
