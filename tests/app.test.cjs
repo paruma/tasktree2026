@@ -168,6 +168,37 @@ test('末尾のタスクを末尾にドロップしても履歴は増えない',
   assert.deepEqual(Array.from(api.get(), task => task.title), ['先頭']);
 });
 
+test('子の行の左では親の枝の近い端に挿入する', () => {
+  const node = (id, children = []) => ({ id, title: id, minutes: 1, state: 0, children });
+  for (const [targetIndex, markerIndex, markerClass, expected] of [
+    [1, 0, 'drop-before', ['e', 'a']],
+    [3, 3, 'drop-after', ['a', 'e']],
+  ]) {
+    const { api, elements } = app();
+    api.replace([node('a', [node('b'), node('c'), node('d')]), node('e')]);
+    const rows = elements.tree.children;
+    elements.tree.querySelectorAll = () => rows;
+    const markers = [];
+    const depths = [0, 1, 1, 1, 0];
+    rows.forEach((row, index) => {
+      row.getBoundingClientRect = () => ({ top: index * 40, bottom: (index + 1) * 40, height: 40 });
+      row.style.getPropertyValue = () => String(depths[index]);
+      row.classList.add = name => markers.push([index, name]);
+    });
+    const dataTransfer = { setData() {} };
+    rows[4].querySelector('.handle').events.dragstart({ clientX: 8, dataTransfer });
+    const event = {
+      clientX: 8, clientY: targetIndex * 40 + 24, dataTransfer,
+      preventDefault() {}, stopPropagation() {},
+    };
+    rows[targetIndex].events.dragover(event);
+    assert.deepEqual(markers.at(-1), [markerIndex, markerClass]);
+    rows[targetIndex].events.drop(event);
+    assert.deepEqual(Array.from(api.get(), task => task.id), expected);
+    assert.deepEqual(Array.from(api.get().find(task => task.id === 'a').children, task => task.id), ['b', 'c', 'd']);
+  }
+});
+
 test('Tab で階層の上限を超える移動は保存しない', () => {
   const { api, elements, saved } = app();
   const node = (id, children = []) => ({ id, title: id, minutes: 1, state: 0, children });
