@@ -1,4 +1,9 @@
 .agents/
+!/.agents/
+/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/tasktree-release/
 .codex/
 .aws/
 .env
