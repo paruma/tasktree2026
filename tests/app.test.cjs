@@ -145,12 +145,16 @@ test('末尾の入力欄で Tab を押すと、最後の最上位タスクの子
 
 test('展開中の親の下半分と最初の子の上半分は同じ挿入先になる', () => {
   const node = (id, children = []) => ({ id, title: id, minutes: 1, state: 0, children });
-  for (const [targetIndex, y] of [[0, 30], [1, 1]]) {
+  for (const [targetIndex, y] of [[0, 39], [1, 41]]) {
     const { api, elements } = app();
     api.replace([node('a', [node('b')]), node('c')]);
-    const [parent, child, source] = elements.tree.children;
+    const rows = elements.tree.children;
+    const source = rows[2];
+    rows.forEach((row, index) => {
+      row.getBoundingClientRect = () => ({ top: index * 40, bottom: (index + 1) * 40, height: 40 });
+    });
     source.querySelector('.handle').events.dragstart({ clientX: 0, dataTransfer: { setData() {} } });
-    [parent, child][targetIndex].events.drop({
+    rows[targetIndex].events.drop({
       clientX: 35, clientY: y, preventDefault() {}, stopPropagation() {},
     });
     assert.deepEqual(Array.from(api.get()[0].children, task => task.id), ['c', 'b']);
@@ -168,34 +172,35 @@ test('末尾のタスクを末尾にドロップしても履歴は増えない',
   assert.deepEqual(Array.from(api.get(), task => task.title), ['先頭']);
 });
 
-test('子の行の左では親の枝の近い端に挿入する', () => {
+test('親と同じインデントでは行の境目をまたいでも枝の近い端に挿入する', () => {
   const node = (id, children = []) => ({ id, title: id, minutes: 1, state: 0, children });
-  for (const [targetIndex, markerIndex, markerClass, expected] of [
-    [1, 0, 'drop-before', ['e', 'a']],
-    [3, 3, 'drop-after', ['a', 'e']],
+  for (const [y, markerIndex, markerClass, expected] of [
+    [39, 0, 'drop-before', ['d', 'a']],
+    [41, 0, 'drop-before', ['d', 'a']],
+    [60, 0, 'drop-before', ['d', 'a']],
+    [61, 2, 'drop-after', ['a', 'd']],
+    [119, 2, 'drop-after', ['a', 'd']],
   ]) {
     const { api, elements } = app();
-    api.replace([node('a', [node('b'), node('c'), node('d')]), node('e')]);
+    api.replace([node('a', [node('b'), node('c')]), node('d')]);
     const rows = elements.tree.children;
-    elements.tree.querySelectorAll = () => rows;
     const markers = [];
-    const depths = [0, 1, 1, 1, 0];
     rows.forEach((row, index) => {
       row.getBoundingClientRect = () => ({ top: index * 40, bottom: (index + 1) * 40, height: 40 });
-      row.style.getPropertyValue = () => String(depths[index]);
       row.classList.add = name => markers.push([index, name]);
     });
     const dataTransfer = { setData() {} };
-    rows[4].querySelector('.handle').events.dragstart({ clientX: 8, dataTransfer });
+    rows[3].querySelector('.handle').events.dragstart({ clientX: 8, dataTransfer });
     const event = {
-      clientX: 8, clientY: targetIndex * 40 + 24, dataTransfer,
+      clientX: 8, clientY: y, dataTransfer,
       preventDefault() {}, stopPropagation() {},
     };
+    const targetIndex = Math.floor(y / 40);
     rows[targetIndex].events.dragover(event);
     assert.deepEqual(markers.at(-1), [markerIndex, markerClass]);
     rows[targetIndex].events.drop(event);
     assert.deepEqual(Array.from(api.get(), task => task.id), expected);
-    assert.deepEqual(Array.from(api.get().find(task => task.id === 'a').children, task => task.id), ['b', 'c', 'd']);
+    assert.deepEqual(Array.from(api.get().find(task => task.id === 'a').children, task => task.id), ['b', 'c']);
   }
 });
 
